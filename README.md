@@ -193,29 +193,29 @@ ficou quase igual à das 26 colunas: 72,3% contra 72,7% na validação.
 - contribuição de cada variável para a classe prevista (valores SHAP do LightGBM);
 - análise de sensibilidade: como as probabilidades mudam ao variar pessoas, veículos ou hora;
 - casos do conjunto de teste, com o desfecho real e um botão que os carrega no formulário;
-- **modo de decisão:**
-  - "Maior probabilidade" escolhe a classe mais provável;
-  - "Pesos para classes raras" tira peso da classe mais comum e encontra mais acidentes com 2+ vítimas, em troca de
-    mais alarmes falsos. Os pesos foram escolhidos no treino, por validação cruzada, para maximizar o F1-macro;
+- **regra de decisão fixa, com pesos para as classes raras:** a probabilidade de cada classe é multiplicada por um peso
+  que reduz a influência da classe mais comum (1 vítima / Leve único). O app encontra mais acidentes com 2+ vítimas e
+  sem vítimas, em troca de um pouco de acurácia. Os pesos foram escolhidos no treino, por validação cruzada, para
+  maximizar o F1-macro;
 - **regra física:** o nº de vítimas nunca passa do nº de pessoas. Com 1 pessoa, "2+ vítimas" e "Leve múltiplo"
   ficam com probabilidade zero.
 
 **Desempenho no teste (10.880 acidentes):**
 
-| Pergunta · modo | Acurácia | F1-macro |
+| Pergunta · regra | Acurácia | F1-macro |
 |---|---|---|
 | Nº de vítimas · chute | 59,8% | 0,250 |
-| **Nº de vítimas · maior probabilidade** | **71,7%** | 0,591 |
-| Nº de vítimas · pesos para classes raras | 69,6% | **0,628** |
+| **Nº de vítimas · app (pesos para classes raras)** | **69,6%** | **0,628** |
+| Nº de vítimas · referência sem pesos (classe mais provável) | 71,7% | 0,591 |
 | Gravidade 5 classes · chute | 42,2% | 0,119 |
-| Gravidade 5 classes · maior probabilidade | 50,6% | 0,401 |
-| Gravidade 5 classes · pesos para classes raras | 46,7% | 0,432 |
+| **Gravidade 5 classes · app (pesos para classes raras)** | **46,7%** | **0,432** |
+| Gravidade 5 classes · referência sem pesos (classe mais provável) | 50,6% | 0,401 |
 
 **Nº de vítimas:**
-- Encontra 76% dos acidentes com 2+ vítimas; com pesos para classes raras, 82%.
-- Em 74% dos acidentes a confiança é alta, e nesses casos acerta 78%.
+- Encontra 82% dos acidentes com 2+ vítimas e 38% dos sem vítimas (sem os pesos seriam 76% e 18%).
+- Em 74% dos acidentes a confiança é alta, e nesses casos acerta 76%.
 
-**Gravidade:** com só 11 colunas, a regra de pesos para classes raras chega ao mesmo F1-macro da Entrega 3, que usava 26
+**Gravidade:** com só 11 colunas, o app chega ao mesmo F1-macro da Entrega 3, que usava 26
 colunas e tinha 0,431.
 
 ---

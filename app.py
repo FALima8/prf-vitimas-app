@@ -88,7 +88,7 @@ def fmt_num(v, casas=3):
 PADRAO = {"uf": "PE", "municipio": "RECIFE", "coord_exata": False, "hora": dt.time(18, 30),
           "pessoas": 3, "veiculos": 2, "tipo_acidente": "Colisão frontal",
           "condicao_metereologica": "Céu Claro", "tipo_pista": "Simples", "area": "Rural",
-          "modo": "Maior probabilidade", "exemplo_ativo": None}
+          "exemplo_ativo": None}
 for k, v in PADRAO.items():
     st.session_state.setdefault(k, v)
 
@@ -164,12 +164,6 @@ with st.sidebar:
                     help="Todas as pessoas nos veículos e pedestres, feridas ou não.")
     c2.number_input("Veículos", 1, 80, key="veiculos", step=1)
 
-    st.markdown("**Regra de decisão**")
-    st.radio("Modo de decisão", ["Maior probabilidade", "Pesos para classes raras"], key="modo",
-             help="Maior probabilidade: escolhe a classe mais provável (maior acurácia). "
-                  "Pesos para classes raras: reduz o peso da classe mais comum (1 vítima / Leve único); identifica "
-                  "mais acidentes com 2+ vítimas e sem vítimas, com mais falsos positivos. Pesos escolhidos por "
-                  "validação cruzada no treino, maximizando o F1-macro.")
     st.button("Limpar formulário", on_click=restaurar_padrao, width="stretch")
 
 entrada = pd.DataFrame([{
@@ -179,7 +173,8 @@ entrada = pd.DataFrame([{
     "horario": st.session_state["hora"].strftime("%H:%M:%S"),
     "uso_solo": "Sim" if st.session_state["area"] == "Urbana" else "Não",
 }])
-PRIORIDADE = st.session_state["modo"] == "Pesos para classes raras"
+# Regra de decisão fixa: pesos para as classes raras (escolhidos por validação cruzada no treino, maximizando o F1-macro)
+PRIORIDADE = True
 
 
 # ---------------------------------------------------------------------------------------------
@@ -305,8 +300,8 @@ def mostrar_pergunta(chave):
         else:
             st.write(f"Confiança baixa: a maior probabilidade é {fmt_pct(pr.max())} e as classes estão próximas.")
         if cl != mais_provavel:
-            st.caption(f"Pela maior probabilidade a resposta seria “{classes[mais_provavel]}”. A regra de pesos para classes raras "
-                       f"reduz o peso da classe mais comum.")
+            st.caption(f"A classe mais provável é “{classes[mais_provavel]}”; a decisão usa pesos que reduzem a "
+                       f"influência da classe mais comum.")
         if int(entrada.pessoas.iloc[0]) == 1:
             st.caption(f"Com 1 pessoa envolvida, “{classes[2]}” não é possível; essa probabilidade foi zerada.")
 
@@ -357,7 +352,7 @@ with aba_grav:
 
 with aba_ex:
     st.markdown("Acidentes do conjunto de teste, que não foram usados no treino. "
-                "A previsão abaixo usa as coordenadas exatas e o modo de decisão escolhido na barra lateral.")
+                "A previsão abaixo usa as coordenadas exatas de cada caso.")
     lote = EXEMPLOS.copy()
     lote["fase_dia"] = [fase_sugerida(int(str(h)[:2])) for h in lote.horario]   # mesma regra do formulário
     pv, cv = prever("vitimas", lote, PRIORIDADE)
@@ -403,8 +398,12 @@ propósito: ela é definida depois, pela PRF.
 Divisão 70/15/15 estratificada, semente 42 — os mesmos acidentes da Entrega 3: treino {n['treino']},
 validação {n['validacao']}, teste {n['teste']}. Pré-processamento dentro do pipeline (log e padronização nas
 contagens, padronização nas coordenadas, one-hot nas categorias, hora em seno e cosseno) e LightGBM com a
-configuração encontrada pelo Optuna. Os pesos do modo "pesos para classes raras" foram escolhidos por validação
-cruzada de 3 partições dentro do treino. O teste foi usado uma única vez, para os números abaixo.
+configuração encontrada pelo Optuna.
+
+**Regra de decisão.** A classe escolhida não é simplesmente a mais provável: cada probabilidade é multiplicada por
+um peso que reduz a influência da classe mais comum (1 vítima / Leve único). Assim o modelo encontra mais acidentes
+com 2 ou mais vítimas e sem vítimas, com alguma perda de acurácia. Os pesos foram escolhidos por validação cruzada de
+3 partições dentro do treino, maximizando o F1-macro. O teste foi usado uma única vez, para os números abaixo.
 """)
 
     st.subheader("Desempenho no teste")
@@ -413,25 +412,23 @@ cruzada de 3 partições dentro do treino. O teste foi usado uma única vez, par
         mt = METRICAS[chave]["teste"]
         linhas.append({"Pergunta": pacote["modelos"][chave]["titulo"], "Modelo": "Chute (sempre a classe mais comum)",
                        "Acurácia": fmt_pct(mt["dummy"]["acuracia"], 1), "F1-macro": fmt_num(mt["dummy"]["f1_macro"])})
-        for modo, rot in [("equilibrado", "Maior probabilidade"), ("prioridade", "Pesos para classes raras")]:
+        for modo, rot in [("prioridade", "Modelo do app (pesos para classes raras)"),
+                          ("equilibrado", "Referência: classe mais provável, sem pesos")]:
             linhas.append({"Pergunta": pacote["modelos"][chave]["titulo"], "Modelo": rot,
                            "Acurácia": fmt_pct(mt[modo]["acuracia"], 1), "F1-macro": fmt_num(mt[modo]["f1_macro"])})
     st.dataframe(pd.DataFrame(linhas), hide_index=True, width="stretch")
 
-    r1, r2 = st.columns(2, gap="large")
-    q = r1.radio("Pergunta", ["Nº de vítimas", "Gravidade (5 classes)"], horizontal=True, key="sobre_q")
-    md = r2.radio("Modo", ["Maior probabilidade", "Pesos para classes raras"], horizontal=True, key="sobre_m")
+    q = st.radio("Pergunta", ["Nº de vítimas", "Gravidade (5 classes)"], horizontal=True, key="sobre_q")
     c1, c2 = st.columns([1, 1], gap="large")
     chave = "vitimas" if q == "Nº de vítimas" else "gravidade"
-    modo = "equilibrado" if md == "Maior probabilidade" else "prioridade"
-    mt = METRICAS[chave]["teste"][modo]
+    mt = METRICAS[chave]["teste"]["prioridade"]
     classes = pacote["modelos"][chave]["classes"]
     mat = np.array(mt["matriz"])
     norm = mat / mat.sum(1, keepdims=True)
     dm = pd.DataFrame([{"Real": classes[i], "Previsto": classes[j], "Proporção": norm[i, j], "Casos": int(mat[i, j]),
                         "Texto": fmt_pct(norm[i, j])} for i in range(len(classes)) for j in range(len(classes))])
     with c1:
-        st.markdown("**Matriz de confusão** (cada linha soma 100%)")
+        st.markdown("**Matriz de confusão no teste** (cada linha soma 100%)")
         base = alt.Chart(dm).encode(x=alt.X("Previsto:N", sort=classes, axis=alt.Axis(labelAngle=-30)),
                                     y=alt.Y("Real:N", sort=classes))
         mapa = base.mark_rect().encode(color=alt.Color("Proporção:Q", scale=alt.Scale(scheme="blues", domain=[0, 1]),
