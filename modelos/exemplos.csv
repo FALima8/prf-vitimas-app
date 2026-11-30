@@ -1,0 +1,8 @@
+nome,uf,municipio,latitude,longitude,horario,pessoas,veiculos,tipo_acidente,fase_dia,condicao_metereologica,tipo_pista,uso_solo,mortos,feridos_graves,feridos_leves,ilesos,data,br,km
+Colisão frontal à noite,PE,CUSTODIA,-8.123078,-37.533947,20:10:00,12,4,Colisão frontal,Plena Noite,Céu Claro,Simples,Não,1,6,3,1,2025-02-28,232,320.0
+Atropelamento de pedestre,SP,ATIBAIA,-23.17606517,-46.57850012,09:55:00,3,3,Atropelamento de Pedestre,Pleno dia,Nublado,Dupla,Sim,1,0,0,1,2025-12-02,381,45.0
+"Queda de ocupante, 1 pessoa",MG,SANTA LUZIA,-19.8157686,-43.80179213,08:10:00,1,1,Queda de ocupante de veículo,Pleno dia,Sol,Simples,Não,0,1,0,0,2025-07-28,381,438.0
+Acidente sem feridos,PR,LARANJEIRAS DO SUL,-25.37101731,-52.32891083,19:45:00,2,3,Incêndio,Anoitecer,Céu Claro,Simples,Não,0,0,0,1,2025-01-29,277,449.0
+Saída de pista com chuva,ES,GUARAPARI,-20.60633483,-40.50646305,13:50:00,1,1,Saída de leito carroçável,Pleno dia,Chuva,Dupla,Não,0,0,1,0,2025-09-13,101,331.8
+Engavetamento,SC,ITAIOPOLIS,-26.249338,-49.907247,15:05:00,15,9,Engavetamento,Pleno dia,Chuva,Simples,Não,3,5,2,3,2025-04-08,116,20.9
+Erro do modelo: tombamento,RS,PORTO ALEGRE,-29.97501115,-51.19714737,11:00:00,3,3,Tombamento,Pleno dia,Céu Claro,Dupla,Sim,0,1,1,0,2025-10-07,448,22.0

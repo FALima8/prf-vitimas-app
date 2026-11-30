@@ -1,0 +1,9 @@
+# Versões testadas: Python 3.13, streamlit 1.67.0, scikit-learn 1.9.1, lightgbm 4.7.0, pandas 3.0.5, numpy 2.5.3
+# Se a sua versão de scikit-learn ou LightGBM for outra, o app treina os modelos de novo na primeira abertura (~40 s).
+streamlit>=1.67
+scikit-learn>=1.6
+lightgbm>=4.5
+pandas>=2.2
+numpy>=1.26
+altair>=5
+joblib>=1.4
