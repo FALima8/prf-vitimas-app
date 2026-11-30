@@ -18,16 +18,9 @@ import streamlit as st
 
 from treinar_modelos import PASTA_MODELOS, decidir, preparar_entradas, treinar
 
-st.set_page_config(page_title="Quantas vítimas esperar? · PRF 2025", page_icon="🚑", layout="wide")
+st.set_page_config(page_title="Estimativa de vítimas · PRF 2025", layout="wide")
 
-st.markdown("""
-<style>
-.cartao {border-radius: 12px; padding: 18px 22px; margin-bottom: 8px; border: 1px solid rgba(128,128,128,.25);}
-.cartao .rotulo {font-size: .85rem; opacity: .75; margin-bottom: 2px;}
-.cartao .classe {font-size: 2.0rem; font-weight: 700; line-height: 1.15;}
-.cartao .detalhe {font-size: .95rem; opacity: .85; margin-top: 6px;}
-</style>
-""", unsafe_allow_html=True)
+
 
 # Cor de cada classe (da menos para a mais grave)
 CORES = {
@@ -95,7 +88,7 @@ def fmt_num(v, casas=3):
 PADRAO = {"uf": "PE", "municipio": "RECIFE", "coord_exata": False, "hora": dt.time(18, 30),
           "pessoas": 3, "veiculos": 2, "tipo_acidente": "Colisão frontal",
           "condicao_metereologica": "Céu Claro", "tipo_pista": "Simples", "area": "Rural",
-          "modo": "Equilibrado", "exemplo_ativo": None}
+          "modo": "Maior probabilidade", "exemplo_ativo": None}
 for k, v in PADRAO.items():
     st.session_state.setdefault(k, v)
 
@@ -131,9 +124,8 @@ def restaurar_padrao():
 # ---------------------------------------------------------------------------------------------
 with st.sidebar:
     st.header("Dados do acidente")
-    st.caption("O que um atendente sabe na hora da chamada.")
 
-    st.subheader("Onde e quando", divider="gray")
+    st.markdown("**Local e horário**")
     ufs = sorted(MUNICIPIOS.uf.unique())
     st.selectbox("Estado (UF)", ufs, key="uf", on_change=ao_mudar_local)
     lista_mun = MUNICIPIOS.loc[MUNICIPIOS.uf == st.session_state["uf"], "municipio"].tolist()
@@ -157,27 +149,27 @@ with st.sidebar:
 
     st.time_input("Hora", key="hora", step=dt.timedelta(minutes=15))
     FASE = fase_sugerida(st.session_state["hora"].hour)
-    st.caption(f"Fase do dia: **{FASE}** (definida pela hora)")
+    st.caption(f"Fase do dia: {FASE} (calculada pela hora)")
     st.selectbox("Condição do tempo", OPCOES["condicao_metereologica"], key="condicao_metereologica")
 
-    st.subheader("A via", divider="gray")
+    st.markdown("**Via**")
     st.radio("Tipo de pista", OPCOES["tipo_pista"], key="tipo_pista", horizontal=True,
              help="Simples = uma faixa por sentido · Dupla = duas · Múltipla = mais de duas.")
     st.radio("Área", ["Rural", "Urbana"], key="area", horizontal=True)
 
-    st.subheader("O acidente", divider="gray")
+    st.markdown("**Acidente**")
     st.selectbox("Tipo de acidente", OPCOES["tipo_acidente"], key="tipo_acidente")
     c1, c2 = st.columns(2)
     c1.number_input("Pessoas", 1, 100, key="pessoas", step=1,
                     help="Todas as pessoas nos veículos e pedestres, feridas ou não.")
     c2.number_input("Veículos", 1, 80, key="veiculos", step=1)
 
-    st.subheader("Como decidir", divider="gray")
-    st.radio("Modo de decisão", ["Equilibrado", "Priorizar casos raros"], key="modo",
-             help="Equilibrado: escolhe a classe mais provável (acerta mais no total). "
-                  "Priorizar casos raros: tira peso da classe mais comum (1 vítima / Leve único) — encontra mais "
-                  "acidentes com 2+ vítimas, sem vítimas e graves, em troca de mais alarmes falsos. "
-                  "Os pesos foram escolhidos no treino para maximizar o F1-macro.")
+    st.markdown("**Regra de decisão**")
+    st.radio("Modo de decisão", ["Maior probabilidade", "Pesos para classes raras"], key="modo",
+             help="Maior probabilidade: escolhe a classe mais provável (maior acurácia). "
+                  "Pesos para classes raras: reduz o peso da classe mais comum (1 vítima / Leve único); identifica "
+                  "mais acidentes com 2+ vítimas e sem vítimas, com mais falsos positivos. Pesos escolhidos por "
+                  "validação cruzada no treino, maximizando o F1-macro.")
     st.button("Limpar formulário", on_click=restaurar_padrao, width="stretch")
 
 entrada = pd.DataFrame([{
@@ -187,7 +179,7 @@ entrada = pd.DataFrame([{
     "horario": st.session_state["hora"].strftime("%H:%M:%S"),
     "uso_solo": "Sim" if st.session_state["area"] == "Urbana" else "Não",
 }])
-PRIORIDADE = st.session_state["modo"] == "Priorizar casos raros"
+PRIORIDADE = st.session_state["modo"] == "Pesos para classes raras"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -305,61 +297,54 @@ def mostrar_pergunta(chave):
 
     col1, col2 = st.columns([5, 7], gap="large")
     with col1:
-        cor = CORES[chave][cl]
-        st.markdown(f"""
-        <div class="cartao" style="border-left: 8px solid {cor};">
-          <div class="rotulo">Previsão do modelo{' · modo priorizar casos raros' if PRIORIDADE else ''}</div>
-          <div class="classe" style="color:{cor};">{classes[cl]}</div>
-          <div class="detalhe">Probabilidade: <b>{fmt_pct(pr[cl])}</b></div>
-        </div>""", unsafe_allow_html=True)
+        st.metric("Classe prevista", classes[cl])
+        st.write(f"Probabilidade estimada: {fmt_pct(pr[cl])}")
         if pr.max() >= LIMIAR_CONFIANCA:
-            st.success(f"**Confiança alta** (maior probabilidade ≥ {fmt_pct(LIMIAR_CONFIANCA)}). No teste, nesses casos "
-                       f"o modelo acertou {fmt_pct(mt['confianca_alta_acuracia'])}.", icon="✅")
+            st.write(f"Confiança alta: a maior probabilidade passa de {fmt_pct(LIMIAR_CONFIANCA)}. "
+                     f"Nesses casos, o modelo acertou {fmt_pct(mt['confianca_alta_acuracia'])} no teste.")
         else:
-            st.warning(f"**Confiança baixa**: as classes estão próximas (maior probabilidade "
-                       f"{fmt_pct(pr.max())}). Trate como indicação, não como resposta.", icon="⚠️")
+            st.write(f"Confiança baixa: a maior probabilidade é {fmt_pct(pr.max())} e as classes estão próximas.")
         if cl != mais_provavel:
-            st.info(f"No modo equilibrado a resposta seria **{classes[mais_provavel]}**. O modo priorizar casos raros "
-                    f"tira peso da classe mais comum.", icon="ℹ️")
+            st.caption(f"Pela maior probabilidade a resposta seria “{classes[mais_provavel]}”. A regra de pesos para classes raras "
+                       f"reduz o peso da classe mais comum.")
         if int(entrada.pessoas.iloc[0]) == 1:
-            st.caption(f"Com 1 pessoa envolvida, “{classes[2]}” é impossível: a probabilidade dessa classe foi zerada.")
+            st.caption(f"Com 1 pessoa envolvida, “{classes[2]}” não é possível; essa probabilidade foi zerada.")
 
     with col2:
-        st.markdown("**Probabilidade de cada classe**")
+        st.markdown("**Probabilidade por classe**")
         st.altair_chart(grafico_probabilidades(chave, pr, cl), width="stretch")
 
     col3, col4 = st.columns(2, gap="large")
     with col3:
-        st.markdown(f"**Por que essa previsão?** Variáveis que mais pesaram para “{classes[cl]}”")
+        st.markdown(f"**Contribuição das variáveis para “{classes[cl]}”**")
         st.altair_chart(grafico_contribuicoes(chave, entrada, cl), width="stretch")
-        st.caption("Valores SHAP do LightGBM (escala log-odds), somados por campo do formulário.")
+        st.caption("Valores SHAP do LightGBM (log-odds), somados por variável de entrada.")
     with col4:
-        st.markdown("**E se?** Mudando um campo e mantendo o resto")
+        st.markdown("**Sensibilidade a uma variável** (demais entradas fixas)")
         var = st.radio("Variar", ["Pessoas envolvidas", "Veículos", "Hora do dia"], horizontal=True,
                        key=f"e_se_{chave}", label_visibility="collapsed")
         st.altair_chart(grafico_e_se(chave, entrada, var), width="stretch")
-        st.caption("A linha tracejada marca o valor atual do formulário.")
+        st.caption("Linha tracejada: valor atual.")
 
 
 # ---------------------------------------------------------------------------------------------
 # Página
 # ---------------------------------------------------------------------------------------------
-st.title("🚑 Quantas vítimas esperar?")
+st.title("Estimativa de vítimas em acidentes nas rodovias federais")
 TOTAL = f"{pacote['n']['total']:,}".replace(",", ".")
-st.markdown(f"Apoio ao despacho de socorro em rodovias federais. Preencha à esquerda o que se sabe no momento "
-            f"da chamada e o modelo estima **quantas vítimas** e **qual a gravidade** esperada. "
-            f"Treinado com {TOTAL} acidentes registrados pela PRF em 2025.")
+st.markdown(f"Modelo treinado com {TOTAL} acidentes registrados pela PRF em 2025. A partir dos dados disponíveis "
+            f"no momento da ocorrência, estima o número de vítimas e a gravidade do acidente. "
+            f"Projeto Final de Projetos com Aprendizado de Máquina (UPE, 2026.2).")
 if RETREINADO:
-    st.info("Os modelos foram treinados agora porque o arquivo salvo era de outra versão das bibliotecas.", icon="🔄")
+    st.caption("Os modelos foram treinados novamente ao abrir o app (versão diferente das bibliotecas).")
 if st.session_state["exemplo_ativo"] is not None and any(
         st.session_state.get(k) != v for k, v in st.session_state.get("exemplo_campos", {}).items()):
     st.session_state["exemplo_ativo"] = None
 if st.session_state["exemplo_ativo"] is not None:
     ex = EXEMPLOS.iloc[st.session_state["exemplo_ativo"]]
-    st.info(f"Formulário preenchido com o exemplo real **{ex['nome']}** "
-            f"({nome_cidade(ex.municipio)}/{ex.uf}). O desfecho real está na aba “Exemplos reais”.", icon="📋")
+    st.caption(f"Formulário preenchido com o caso de teste “{ex['nome']}” ({nome_cidade(ex.municipio)}/{ex.uf}).")
 
-aba_vit, aba_grav, aba_ex, aba_sobre = st.tabs(["Nº de vítimas", "Gravidade (5 classes)", "Exemplos reais", "Sobre o modelo"])
+aba_vit, aba_grav, aba_ex, aba_sobre = st.tabs(["Nº de vítimas", "Gravidade (5 classes)", "Casos de teste", "Sobre o modelo"])
 
 with aba_vit:
     mostrar_pergunta("vitimas")
@@ -371,7 +356,7 @@ with aba_grav:
     mostrar_pergunta("gravidade")
 
 with aba_ex:
-    st.markdown("Acidentes reais do **conjunto de teste** (o modelo nunca os viu no treino). "
+    st.markdown("Acidentes do conjunto de teste, que não foram usados no treino. "
                 "A previsão abaixo usa as coordenadas exatas e o modo de decisão escolhido na barra lateral.")
     lote = EXEMPLOS.copy()
     lote["fase_dia"] = [fase_sugerida(int(str(h)[:2])) for h in lote.horario]   # mesma regra do formulário
@@ -395,30 +380,30 @@ with aba_ex:
                        f"{str(r.horario)[:5]} · {r.tipo_acidente} · {r.pessoas} pessoa{'s' if r.pessoas != 1 else ''}, "
                        f"{r.veiculos} veículo{'s' if r.veiculos != 1 else ''} · "
                        f"{r.condicao_metereologica.lower()}, pista {r.tipo_pista.lower()}")
-            st.markdown(f"**O que aconteceu:** {desfecho}")
+            st.markdown(f"Desfecho: {desfecho}")
             t = pd.DataFrame({
                 "Pergunta": ["Nº de vítimas", "Gravidade"],
                 "Real": [cv_v[real_v], cv_g[real_g]],
                 "Modelo": [f"{cv_v[cv[i]]} ({fmt_pct(pv[i, cv[i]])})", f"{cv_g[cg[i]]} ({fmt_pct(pg[i, cg[i]])})"],
-                "Resultado": ["✅ acertou" if cv[i] == real_v else "❌ errou", "✅ acertou" if cg[i] == real_g else "❌ errou"],
+                "Resultado": ["acerto" if cv[i] == real_v else "erro", "acerto" if cg[i] == real_g else "erro"],
             })
             st.dataframe(t, hide_index=True, width="stretch")
-            st.button("Preencher o formulário com este acidente", key=f"ex_{i}", on_click=usar_exemplo, args=(i,))
+            st.button("Usar no formulário", key=f"ex_{i}", on_click=usar_exemplo, args=(i,))
 
 with aba_sobre:
     n = {k: f"{v:,}".replace(",", ".") for k, v in METRICAS["n"].items()}
     st.markdown(f"""
-**O que o modelo faz.** Recebe as informações conhecidas na hora da chamada (pessoas, veículos, tipo de acidente, hora,
+**Entradas e saídas.** O modelo recebe as informações conhecidas na hora da chamada (pessoas, veículos, tipo de acidente, hora,
 condição do tempo, tipo de pista, área urbana ou rural e a localização) e estima duas coisas:
 o **nº de vítimas** (0, 1 ou 2 ou mais) e a **gravidade** em 5 classes. A fase do dia não é digitada: ela é
 calculada pela hora (a fase mais comum de cada hora nos dados de 2025). A causa do acidente ficou de fora de
 propósito: ela é definida depois, pela PRF.
 
-**Como foi treinado.** Dados abertos da PRF de 2025, agrupados por ocorrência ({n['total']} acidentes).
+**Treino.** Dados abertos da PRF de 2025, agrupados por ocorrência ({n['total']} acidentes).
 Divisão 70/15/15 estratificada, semente 42 — os mesmos acidentes da Entrega 3: treino {n['treino']},
 validação {n['validacao']}, teste {n['teste']}. Pré-processamento dentro do pipeline (log e padronização nas
 contagens, padronização nas coordenadas, one-hot nas categorias, hora em seno e cosseno) e LightGBM com a
-configuração encontrada pelo Optuna. Os pesos do modo "priorizar casos raros" foram escolhidos por validação
+configuração encontrada pelo Optuna. Os pesos do modo "pesos para classes raras" foram escolhidos por validação
 cruzada de 3 partições dentro do treino. O teste foi usado uma única vez, para os números abaixo.
 """)
 
@@ -428,17 +413,17 @@ cruzada de 3 partições dentro do treino. O teste foi usado uma única vez, par
         mt = METRICAS[chave]["teste"]
         linhas.append({"Pergunta": pacote["modelos"][chave]["titulo"], "Modelo": "Chute (sempre a classe mais comum)",
                        "Acurácia": fmt_pct(mt["dummy"]["acuracia"], 1), "F1-macro": fmt_num(mt["dummy"]["f1_macro"])})
-        for modo, rot in [("equilibrado", "Equilibrado"), ("prioridade", "Priorizar casos raros")]:
+        for modo, rot in [("equilibrado", "Maior probabilidade"), ("prioridade", "Pesos para classes raras")]:
             linhas.append({"Pergunta": pacote["modelos"][chave]["titulo"], "Modelo": rot,
                            "Acurácia": fmt_pct(mt[modo]["acuracia"], 1), "F1-macro": fmt_num(mt[modo]["f1_macro"])})
     st.dataframe(pd.DataFrame(linhas), hide_index=True, width="stretch")
 
     r1, r2 = st.columns(2, gap="large")
     q = r1.radio("Pergunta", ["Nº de vítimas", "Gravidade (5 classes)"], horizontal=True, key="sobre_q")
-    md = r2.radio("Modo", ["Equilibrado", "Priorizar casos raros"], horizontal=True, key="sobre_m")
+    md = r2.radio("Modo", ["Maior probabilidade", "Pesos para classes raras"], horizontal=True, key="sobre_m")
     c1, c2 = st.columns([1, 1], gap="large")
     chave = "vitimas" if q == "Nº de vítimas" else "gravidade"
-    modo = "equilibrado" if md == "Equilibrado" else "prioridade"
+    modo = "equilibrado" if md == "Maior probabilidade" else "prioridade"
     mt = METRICAS[chave]["teste"][modo]
     classes = pacote["modelos"][chave]["classes"]
     mat = np.array(mt["matriz"])
@@ -470,14 +455,13 @@ cruzada de 3 partições dentro do treino. O teste foi usado uma única vez, par
 
     st.subheader("Limitações")
     st.markdown("""
-- **Os dados são o registro final da PRF.** Na hora da chamada o nº de pessoas e o tipo de acidente são estimativas,
-  então o desempenho real tende a ser um pouco pior.
-- **Acidentes sem vítimas são os mais difíceis** de reconhecer e podem estar sub-representados (parte deles é declarada
-  online pelo próprio motorista).
-- **"Grave" (1 ferido grave) quase não se separa de "Leve único"** com estas informações; o modo priorizar casos raros
-  ajuda, mas não resolve.
-- **A localização usa a coordenada típica do município**, a menos que se informe a coordenada exata.
-- **Um ano de dados (2025)**, só rodovias federais. É um trabalho acadêmico: não substitui o protocolo de despacho.
+- Os dados são o registro final da PRF. No momento de uma chamada, o nº de pessoas e o tipo de acidente seriam
+  estimativas, então o desempenho tende a ser menor.
+- Acidentes sem vítimas são os mais difíceis de reconhecer e podem estar sub-representados (parte é declarada online
+  pelo próprio motorista).
+- A classe "Grave" (1 ferido grave) quase não se separa de "Leve único" com estas informações.
+- A localização usa a coordenada típica do município, a menos que se informe a coordenada exata.
+- Um ano de dados (2025), só rodovias federais. Trabalho acadêmico; não substitui o protocolo de despacho.
 """)
     v = pacote["versoes"]
     st.caption(f"Projeto Final 2EE · Projetos com Aprendizado de Máquina 2026.2 · UPE · Fernando de Abreu · "

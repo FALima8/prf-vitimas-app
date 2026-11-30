@@ -1,9 +1,9 @@
-# Quantas vítimas esperar? Gravidade dos acidentes nas rodovias federais (PRF 2025)
+# Estimativa de vítimas em acidentes nas rodovias federais (PRF 2025)
 
 **Projeto Final (2EE) · Projetos com Aprendizado de Máquina 2026.2 · Universidade de Pernambuco (UPE)**
 Fernando de Abreu · Engenharia de Controle e Automação
 
-🚑 **App publicado:** https://prf-vitimas.streamlit.app
+App publicado: https://prf-vitimas.streamlit.app
 
 Projeto completo de aprendizado de máquina, da escolha dos dados até uma interface pública.
 O ponto de partida são os **72.528 acidentes registrados pela Polícia Rodoviária Federal em 2025**.
@@ -189,13 +189,13 @@ ficou quase igual à das 26 colunas: 72,3% contra 72,7% na validação.
 
 **O que o app mostra:**
 - **duas perguntas**: nº de vítimas e gravidade em 5 classes;
-- **probabilidade de cada classe** e um **aviso de confiança**, quando a maior probabilidade passa de 60%;
-- **"Por que essa previsão?"**: os campos que mais pesaram (valores SHAP do LightGBM);
-- **"E se?"**: como as probabilidades mudam ao variar pessoas, veículos ou hora;
-- **exemplos reais** do conjunto de teste, com o desfecho verdadeiro e um botão que preenche o formulário;
+- probabilidade de cada classe e uma indicação de confiança (alta quando a maior probabilidade passa de 60%);
+- contribuição de cada variável para a classe prevista (valores SHAP do LightGBM);
+- análise de sensibilidade: como as probabilidades mudam ao variar pessoas, veículos ou hora;
+- casos do conjunto de teste, com o desfecho real e um botão que os carrega no formulário;
 - **modo de decisão:**
-  - "Equilibrado" escolhe a classe mais provável;
-  - "Priorizar casos raros" tira peso da classe mais comum e encontra mais acidentes com 2+ vítimas, em troca de
+  - "Maior probabilidade" escolhe a classe mais provável;
+  - "Pesos para classes raras" tira peso da classe mais comum e encontra mais acidentes com 2+ vítimas, em troca de
     mais alarmes falsos. Os pesos foram escolhidos no treino, por validação cruzada, para maximizar o F1-macro;
 - **regra física:** o nº de vítimas nunca passa do nº de pessoas. Com 1 pessoa, "2+ vítimas" e "Leve múltiplo"
   ficam com probabilidade zero.
@@ -205,17 +205,17 @@ ficou quase igual à das 26 colunas: 72,3% contra 72,7% na validação.
 | Pergunta · modo | Acurácia | F1-macro |
 |---|---|---|
 | Nº de vítimas · chute | 59,8% | 0,250 |
-| **Nº de vítimas · equilibrado** | **71,7%** | 0,591 |
-| Nº de vítimas · priorizar casos raros | 69,6% | **0,628** |
+| **Nº de vítimas · maior probabilidade** | **71,7%** | 0,591 |
+| Nº de vítimas · pesos para classes raras | 69,6% | **0,628** |
 | Gravidade 5 classes · chute | 42,2% | 0,119 |
-| Gravidade 5 classes · equilibrado | 50,6% | 0,401 |
-| Gravidade 5 classes · priorizar casos raros | 46,7% | 0,432 |
+| Gravidade 5 classes · maior probabilidade | 50,6% | 0,401 |
+| Gravidade 5 classes · pesos para classes raras | 46,7% | 0,432 |
 
 **Nº de vítimas:**
-- Encontra 76% dos acidentes com 2+ vítimas; no modo priorizar casos raros, 82%.
+- Encontra 76% dos acidentes com 2+ vítimas; com pesos para classes raras, 82%.
 - Em 74% dos acidentes a confiança é alta, e nesses casos acerta 78%.
 
-**Gravidade:** com só 11 colunas, o modo priorizar casos raros chega ao mesmo F1-macro da Entrega 3, que usava 26
+**Gravidade:** com só 11 colunas, a regra de pesos para classes raras chega ao mesmo F1-macro da Entrega 3, que usava 26
 colunas e tinha 0,431.
 
 ---
@@ -283,11 +283,12 @@ streamlit run app.py            # abre em http://localhost:8501
 | `treinar_modelos.py` | treino dos dois modelos, métricas e tabelas auxiliares |
 | `requirements.txt` | bibliotecas |
 | `dados/datatran2025.zip` | dados da PRF de 2025 |
-| `modelos/modelos_prf2025.joblib` | os dois pipelines treinados, os pesos do modo "priorizar casos raros" e as versões das bibliotecas |
+| `modelos/modelos_prf2025.joblib` | os dois pipelines treinados, os pesos para classes raras e as versões das bibliotecas |
 | `modelos/metricas.json` | métricas de validação e teste |
 | `modelos/municipios.csv` | coordenada típica (mediana) de cada município com acidente em 2025 |
 | `modelos/exemplos.csv` | os acidentes reais da aba de exemplos (conjunto de teste) |
 | `ROTEIRO_VIDEO.md` | roteiro do vídeo demonstrativo de até 3 minutos |
+| `apresentacao/APRESENTACAO_FINAL_FERNANDO.pptx` | slides da apresentação final (13 slides, com notas do apresentador) |
 
 **Ferramentas:** Python 3.13 · pandas · scikit-learn 1.9.1 · LightGBM 4.7.0 · Streamlit 1.67 · Altair.
 

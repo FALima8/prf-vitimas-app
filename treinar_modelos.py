@@ -9,7 +9,7 @@ Mesmo procedimento das entregas anteriores:
   - divisão 70/15/15 estratificada pela gravidade de 5 classes, semente 42 (mesmos acidentes da Entrega 3);
   - pré-processamento (log + padronização, one-hot) ajustado só no treino, dentro do Pipeline;
   - LightGBM com a configuração do Optuna do estudo de melhorias;
-  - pesos do modo "priorizar casos raros" escolhidos por validação cruzada de 3 partições DENTRO do treino;
+  - pesos para classes raras escolhidos por validação cruzada de 3 partições DENTRO do treino;
   - teste usado uma única vez, só para as métricas mostradas na aba "Sobre o modelo".
 
 Uso:  python treinar_modelos.py      (cerca de 1 minuto em 2 núcleos)
@@ -248,7 +248,7 @@ def treinar(salvar=True, verbose=True):
         classes = info["classes"]
         ytr, yva, yte = y[chave].iloc[i_tr], y[chave].iloc[i_va], y[chave].iloc[i_te]
 
-        # pesos do modo "priorizar casos raros" — escolhidos só com o treino
+        # pesos para classes raras — escolhidos só com o treino
         oof = probas_fora_da_particao(x.iloc[i_tr], ytr)
         pesos, f1_cv = buscar_pesos(oof, ytr.values)
 
