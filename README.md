@@ -292,7 +292,6 @@ https://colab.research.google.com/github/FALima8/prf-vitimas-app/blob/main/noteb
 | `modelos/municipios.csv` | coordenada típica (mediana) de cada município com acidente em 2025 |
 | `modelos/exemplos.csv` | os acidentes reais da aba de exemplos (conjunto de teste) |
 | `notebook/PROJETO_FINAL_FERNANDO.ipynb` | notebook final consolidado: dados, alvos, comparação de modelos, modelo final (LightGBM + Optuna), regra de decisão, teste e importância das variáveis |
-| `ROTEIRO_VIDEO.md` | roteiro do vídeo demonstrativo de até 3 minutos |
 | `apresentacao/APRESENTACAO_FINAL_FERNANDO.pptx` | slides da apresentação final (13 slides, com notas do apresentador) |
 
 **Ferramentas:** Python 3.13 · pandas · scikit-learn 1.9.1 · LightGBM 4.7.0 · Streamlit 1.67 · Altair.
