@@ -240,6 +240,10 @@ streamlit run app.py            # abre em http://localhost:8501
   novo sozinho na primeira abertura (cerca de 40 s) e avisa na tela.
 - Para treinar do zero e ver as métricas no terminal: `python treinar_modelos.py`.
 
+**Notebook final:** `notebook/PROJETO_FINAL_FERNANDO.ipynb` roda do início ao fim no Google Colab (cerca de 2 minutos)
+e baixa os dados deste repositório. Para abrir direto no Colab:
+https://colab.research.google.com/github/FALima8/prf-vitimas-app/blob/main/notebook/PROJETO_FINAL_FERNANDO.ipynb
+
 ---
 
 ## 9. Limitações e possíveis melhorias
@@ -287,6 +291,7 @@ streamlit run app.py            # abre em http://localhost:8501
 | `modelos/metricas.json` | métricas de validação e teste |
 | `modelos/municipios.csv` | coordenada típica (mediana) de cada município com acidente em 2025 |
 | `modelos/exemplos.csv` | os acidentes reais da aba de exemplos (conjunto de teste) |
+| `notebook/PROJETO_FINAL_FERNANDO.ipynb` | notebook final consolidado: dados, alvos, comparação de modelos, modelo final (LightGBM + Optuna), regra de decisão, teste e importância das variáveis |
 | `ROTEIRO_VIDEO.md` | roteiro do vídeo demonstrativo de até 3 minutos |
 | `apresentacao/APRESENTACAO_FINAL_FERNANDO.pptx` | slides da apresentação final (13 slides, com notas do apresentador) |
 
