@@ -4,6 +4,7 @@
 Fernando de Abreu · Engenharia de Controle e Automação
 
 App publicado: https://prf-vitimas.streamlit.app
+Vídeo do app funcionando: [`video/DEMONSTRACAO_APP_FERNANDO.mp4`](video/DEMONSTRACAO_APP_FERNANDO.mp4)
 
 Projeto completo de aprendizado de máquina, da escolha dos dados até uma interface pública.
 O ponto de partida são os **72.528 acidentes registrados pela Polícia Rodoviária Federal em 2025**.
@@ -291,6 +292,7 @@ https://colab.research.google.com/github/FALima8/prf-vitimas-app/blob/main/noteb
 | `modelos/metricas.json` | métricas de validação e teste |
 | `modelos/municipios.csv` | coordenada típica (mediana) de cada município com acidente em 2025 |
 | `modelos/exemplos.csv` | os acidentes reais da aba de exemplos (conjunto de teste) |
+| `video/DEMONSTRACAO_APP_FERNANDO.mp4` | vídeo da demonstração do app (Entrega 4) |
 | `notebook/PROJETO_FINAL_FERNANDO.ipynb` | notebook final consolidado: dados, alvos, comparação de modelos, modelo final (LightGBM + Optuna), regra de decisão, teste e importância das variáveis |
 | `apresentacao/APRESENTACAO_FINAL_FERNANDO.pptx` | slides da apresentação final (13 slides, com notas do apresentador) |
 
