@@ -176,15 +176,15 @@ principal da interface.
 
 App em **Streamlit**, publicado em **https://prf-vitimas.streamlit.app**.
 
-**Entradas: 11 campos, só o que se sabe na hora da chamada.**
+**Entradas: só o que se sabe na hora da chamada** (o modelo recebe 11 colunas).
 - local: UF e município, que dão a coordenada típica, ou a coordenada exata;
-- hora e fase do dia;
+- hora (a **fase do dia é calculada pela hora**, a fase mais comum de cada hora em 2025, e não é escolhida no formulário);
 - condição do tempo;
 - tipo de pista e área (urbana ou rural);
 - tipo de acidente;
 - pessoas e veículos envolvidos.
 
-A **causa do acidente ficou de fora**, porque a PRF só a define depois. Com 11 campos, a acurácia do nº de vítimas
+A **causa do acidente ficou de fora**, porque a PRF só a define depois. Com essas 11 colunas, a acurácia do nº de vítimas
 ficou quase igual à das 26 colunas: 72,3% contra 72,7% na validação.
 
 **O que o app mostra:**
@@ -215,7 +215,7 @@ ficou quase igual à das 26 colunas: 72,3% contra 72,7% na validação.
 - Encontra 76% dos acidentes com 2+ vítimas; no modo priorizar casos raros, 82%.
 - Em 74% dos acidentes a confiança é alta, e nesses casos acerta 78%.
 
-**Gravidade:** com só 11 campos, o modo priorizar casos raros chega ao mesmo F1-macro da Entrega 3, que usava 26
+**Gravidade:** com só 11 colunas, o modo priorizar casos raros chega ao mesmo F1-macro da Entrega 3, que usava 26
 colunas e tinha 0,431.
 
 ---
@@ -269,7 +269,7 @@ streamlit run app.py            # abre em http://localhost:8501
 | 2 | 09/11/2026 | Só 2025; alvo de 5 classes; análise exploratória; pré-processamento e dataset final (131 features) |
 | 3 | 16/11/2026 | Divisão 70/15/15; 5 modelos; F1-macro; desbalanceamento; hiperparâmetros; sobreajuste; interpretabilidade |
 | Melhorias | 17–23/11/2026 | ~300 execuções; troca da pergunta; "nº de vítimas" com 72,4% contra 59,8% do chute |
-| 4 | 27/11/2026 | Interface em Streamlit com 11 campos, duas perguntas e dois modos de decisão; README; vídeo de até 3 minutos |
+| 4 | 27/11/2026 | Interface em Streamlit com 11 colunas de entrada, duas perguntas e dois modos de decisão; README; vídeo de até 3 minutos |
 | Extra | 30/11/2026 | Deploy público no Streamlit Community Cloud |
 | Final | 30/11/2026 | Apresentação oral (13 slides) com demonstração ao vivo do app |
 

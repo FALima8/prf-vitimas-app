@@ -93,19 +93,15 @@ def fmt_num(v, casas=3):
 # Estado inicial do formulário
 # ---------------------------------------------------------------------------------------------
 PADRAO = {"uf": "PE", "municipio": "RECIFE", "coord_exata": False, "hora": dt.time(18, 30),
-          "fase_dia": "Plena Noite", "pessoas": 3, "veiculos": 2, "tipo_acidente": "Colisão frontal",
+          "pessoas": 3, "veiculos": 2, "tipo_acidente": "Colisão frontal",
           "condicao_metereologica": "Céu Claro", "tipo_pista": "Simples", "area": "Rural",
           "modo": "Equilibrado", "exemplo_ativo": None}
 for k, v in PADRAO.items():
     st.session_state.setdefault(k, v)
 
 
-CAMPOS = ["uf", "municipio", "lat", "lon", "hora", "fase_dia", "pessoas", "veiculos", "tipo_acidente",
+CAMPOS = ["uf", "municipio", "lat", "lon", "hora", "pessoas", "veiculos", "tipo_acidente",
           "condicao_metereologica", "tipo_pista", "area"]
-
-
-def ao_mudar_hora():
-    st.session_state["fase_dia"] = fase_sugerida(st.session_state["hora"].hour)
 
 
 def ao_mudar_local():
@@ -118,7 +114,7 @@ def usar_exemplo(i):
     h, m, _ = map(int, str(r.horario).split(":"))
     st.session_state.update({
         "uf": r.uf, "municipio": r.municipio, "coord_exata": True, "lat": float(r.latitude),
-        "lon": float(r.longitude), "hora": dt.time(h, m), "fase_dia": r.fase_dia, "pessoas": int(r.pessoas),
+        "lon": float(r.longitude), "hora": dt.time(h, m), "pessoas": int(r.pessoas),
         "veiculos": int(r.veiculos), "tipo_acidente": r.tipo_acidente,
         "condicao_metereologica": r.condicao_metereologica, "tipo_pista": r.tipo_pista,
         "area": "Urbana" if r.uso_solo == "Sim" else "Rural", "exemplo_ativo": i,
@@ -159,9 +155,9 @@ with st.sidebar:
         st.session_state["lat"], st.session_state["lon"] = lat, lon
         st.caption(f"Coordenada típica do município: {fmt_num(lat, 3)}, {fmt_num(lon, 3)}")
 
-    st.time_input("Hora", key="hora", step=dt.timedelta(minutes=15), on_change=ao_mudar_hora)
-    st.selectbox("Fase do dia", OPCOES["fase_dia"], key="fase_dia",
-                 help="Muda sozinha quando você troca a hora; pode ser ajustada.")
+    st.time_input("Hora", key="hora", step=dt.timedelta(minutes=15))
+    FASE = fase_sugerida(st.session_state["hora"].hour)
+    st.caption(f"Fase do dia: **{FASE}** (definida pela hora)")
     st.selectbox("Condição do tempo", OPCOES["condicao_metereologica"], key="condicao_metereologica")
 
     st.subheader("A via", divider="gray")
@@ -186,7 +182,7 @@ with st.sidebar:
 
 entrada = pd.DataFrame([{
     "pessoas": st.session_state["pessoas"], "veiculos": st.session_state["veiculos"], "latitude": lat, "longitude": lon,
-    "tipo_acidente": st.session_state["tipo_acidente"], "fase_dia": st.session_state["fase_dia"],
+    "tipo_acidente": st.session_state["tipo_acidente"], "fase_dia": FASE,
     "condicao_metereologica": st.session_state["condicao_metereologica"], "tipo_pista": st.session_state["tipo_pista"],
     "horario": st.session_state["hora"].strftime("%H:%M:%S"),
     "uso_solo": "Sim" if st.session_state["area"] == "Urbana" else "Não",
@@ -378,6 +374,7 @@ with aba_ex:
     st.markdown("Acidentes reais do **conjunto de teste** (o modelo nunca os viu no treino). "
                 "A previsão abaixo usa as coordenadas exatas e o modo de decisão escolhido na barra lateral.")
     lote = EXEMPLOS.copy()
+    lote["fase_dia"] = [fase_sugerida(int(str(h)[:2])) for h in lote.horario]   # mesma regra do formulário
     pv, cv = prever("vitimas", lote, PRIORIDADE)
     pg, cg = prever("gravidade", lote, PRIORIDADE)
     cols = st.columns(2, gap="medium")
@@ -411,10 +408,11 @@ with aba_ex:
 with aba_sobre:
     n = {k: f"{v:,}".replace(",", ".") for k, v in METRICAS["n"].items()}
     st.markdown(f"""
-**O que o modelo faz.** Recebe 11 informações conhecidas na hora da chamada (pessoas, veículos, tipo de acidente, hora,
-fase do dia, condição do tempo, tipo de pista, área urbana ou rural e a localização) e estima duas coisas:
-o **nº de vítimas** (0, 1 ou 2 ou mais) e a **gravidade** em 5 classes. A causa do acidente ficou de fora de propósito:
-ela é definida depois, pela PRF.
+**O que o modelo faz.** Recebe as informações conhecidas na hora da chamada (pessoas, veículos, tipo de acidente, hora,
+condição do tempo, tipo de pista, área urbana ou rural e a localização) e estima duas coisas:
+o **nº de vítimas** (0, 1 ou 2 ou mais) e a **gravidade** em 5 classes. A fase do dia não é digitada: ela é
+calculada pela hora (a fase mais comum de cada hora nos dados de 2025). A causa do acidente ficou de fora de
+propósito: ela é definida depois, pela PRF.
 
 **Como foi treinado.** Dados abertos da PRF de 2025, agrupados por ocorrência ({n['total']} acidentes).
 Divisão 70/15/15 estratificada, semente 42 — os mesmos acidentes da Entrega 3: treino {n['treino']},
