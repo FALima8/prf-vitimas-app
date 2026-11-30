@@ -273,7 +273,7 @@ https://colab.research.google.com/github/FALima8/prf-vitimas-app/blob/main/noteb
 | 2 | 09/11/2026 | Só 2025; alvo de 5 classes; análise exploratória; pré-processamento e dataset final (131 features) |
 | 3 | 16/11/2026 | Divisão 70/15/15; 5 modelos; F1-macro; desbalanceamento; hiperparâmetros; sobreajuste; interpretabilidade |
 | Melhorias | 17–23/11/2026 | ~300 execuções; troca da pergunta; "nº de vítimas" com 72,4% contra 59,8% do chute |
-| 4 | 27/11/2026 | Interface em Streamlit com 11 colunas de entrada, duas perguntas e dois modos de decisão; README; vídeo de até 3 minutos |
+| 4 | 27/11/2026 | Interface em Streamlit com 11 colunas de entrada, duas perguntas e regra de decisão com pesos para classes raras; README; vídeo de até 3 minutos |
 | Extra | 30/11/2026 | Deploy público no Streamlit Community Cloud |
 | Final | 30/11/2026 | Apresentação oral (13 slides) com demonstração ao vivo do app |
 
